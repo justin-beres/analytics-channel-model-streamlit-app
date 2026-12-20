@@ -1,0 +1,50 @@
+@startuml
+title Channel Analytics — software components
+top to bottom direction
+scale max 900 width
+skinparam componentStyle uml2
+skinparam linetype ortho
+skinparam defaultFontSize 14
+
+component "Composition roots\nsrc/main" as Composition
+component "Streamlit GUI\nshell, router, pages" as Gui
+component "Interface adapters\ncontrollers, presenters,\nview models, ports" as Adapters
+component "Application use cases\nCCC, partnership, PCA,\nscenario comparison, RTM rules" as Application
+component "Infrastructure\nconfiguration and\nPlotly renderers" as Infrastructure
+component "Domain entities\nselected workflows" as Domain
+
+package "External libraries" {
+  component "Streamlit" as StreamlitLib
+  component "Plotly" as PlotlyLib
+}
+
+Composition ..> Gui : assembles
+Composition ..> Adapters
+Composition ..> Application
+Composition ..> Infrastructure
+Gui ..> Adapters
+Gui ..> Application : DTOs / validation
+Gui ..> Infrastructure : config / charts
+Adapters ..> Application
+Application ..> Domain
+Adapters ..> Domain
+Infrastructure ..> Adapters : view-model input
+Gui ..> StreamlitLib
+Infrastructure ..> PlotlyLib
+
+Composition -[hidden]down-> Gui
+Gui -[hidden]down-> Adapters
+Adapters -[hidden]down-> Application
+Application -[hidden]down-> Domain
+Infrastructure -[hidden]right-> Adapters
+StreamlitLib -[hidden]right-> PlotlyLib
+
+note bottom of Application
+  Dashed arrows are static source dependencies,
+  not runtime call order. Some GUI screens import
+  application DTOs and infrastructure helpers
+  directly; the implementation is not strictly
+  inward-only. The active PCA simulation primarily
+  uses application request/response DTOs.
+end note
+@enduml

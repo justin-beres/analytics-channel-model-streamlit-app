@@ -1,0 +1,60 @@
+@startuml
+title PCA simulation — submitted run to presented results
+scale max 1050 width
+
+actor User
+participant "PcaAnalysisModelPage\n(Streamlit)" as Page
+participant "PcaAnalysisController" as Controller
+participant "RunPcaAnalysisUseCase" as UseCase
+participant "PcaAnalysisPresenter" as Presenter
+participant "SessionViewModelHolder\n(Streamlit session state)" as Holder
+
+User -> Page: edit assumptions
+Page -> Page: render input sections
+Page -> Controller: prepare_request(inputs)
+Controller --> Page: PcaAnalysisRequest
+Page -> UseCase: validate_request(request)
+
+alt request invalid
+  UseCase --> Page: ValueError
+  Page --> User: show validation error;\nRun Model disabled
+else request valid
+  Page --> User: enable Run Model
+  User -> Page: select Run Model
+  Page -> Controller: calculate(request, source_simulation_id)
+  Controller -> UseCase: execute(request)
+  UseCase -> UseCase: validate request and calculate\navailable patient-session minutes
+
+  loop trial_number = 1 through requested trial count
+    UseCase -> UseCase: create Random(seed + trial_number)
+    UseCase -> UseCase: sample session counts and durations;\nadmit complete patient-month workloads within capacity
+    alt safety limit reached before trial completes
+      UseCase -> UseCase: return incomplete trial
+    else trial completes
+      UseCase -> UseCase: derive qualifying minutes, modeled RTM\ncode units, and expected collections
+      UseCase -> UseCase: record trial metrics and selected detail
+    end
+  end
+
+  UseCase -> UseCase: summarize complete trials;\nexclude incomplete trials
+  UseCase --> Controller: PcaAnalysisResponse
+  Controller -> Controller: calculate device-service, wage/fee,\nand collection-split results via configured controllers
+  Controller -> Presenter: present response and comparisons
+  Presenter -> Holder: set(PcaAnalysisViewModel)
+  Holder --> Presenter: stored in session state
+  Presenter --> Controller: presentation complete
+  Controller --> Page: calculation complete
+  Page -> Holder: get published view model
+  Holder --> Page: PcaAnalysisViewModel
+  Page -> Page: render results, tables, and charts
+  Page --> User: display submitted-run results
+end
+
+note over Page,Holder
+  Input edits can make a published result stale.
+  It remains the result of its submitted request
+  until another successful run publishes a result.
+  Safety-limited trials are counted separately and
+  excluded from trial summaries.
+end note
+@enduml

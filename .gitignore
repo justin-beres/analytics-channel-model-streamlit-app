@@ -33,12 +33,6 @@ dist/
 build/
 *.egg-info/
 
-# Documentation
-/docs/
-!/docs/
-/docs/*
-!/docs/architecture_audit.md
-
 # Credentials
 *service-account*.json
 *firebase-adminsdk*.json
